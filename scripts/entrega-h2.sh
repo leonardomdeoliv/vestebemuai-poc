@@ -39,11 +39,11 @@ for _ in $(seq 1 180); do
   read -r total unicos dup < <(emails_por_prefixo "$PREFIXO")
   [ "$prontas" = 0 ] && [ "$proc" = 0 ] && [ "$unicos" -ge "$N" ] && break; sleep 1
 done
-seg=$(awk "BEGIN{printf \"%.1f\", ($(agora_ms) - $t0)/1000}")
+seg=$(awk -v a="$(agora_ms)" -v b="$t0" 'BEGIN{printf "%.1f", (a-b)/1000}')
 sleep 3 # margem para algum e-mail duplicado aparecer
 read -r total unicos dup < <(emails_por_prefixo "$PREFIXO")
 dlq=$(dlq_atual)
-taxa=$(awk "BEGIN{printf \"%.1f\", $unicos*100/$N}")
+taxa=$(awk -v u="$unicos" -v n="$N" 'BEGIN{printf "%.1f", u*100/n}')
 echo "   e-mails no Mailpit: total=$total pedidos_com_email=$unicos duplicados=$dup em ${seg}s | DLQ=$dlq"
 echo "   metricas: enviados=$(metrica "$NOTIF" notificacoes.emails.enviados) duplicados_ignorados=$(metrica "$NOTIF" notificacoes.eventos.duplicados) reprocessadas=$(metrica "$NOTIF" notificacoes.dlq.reprocessadas)"
 
@@ -57,7 +57,7 @@ echo "   metricas: enviados=$(metrica "$NOTIF" notificacoes.emails.enviados) dup
   echo "| $N | $DLQ_ANTES | $total | $unicos | $dup | $taxa% | ${seg} s | $dlq |"
 } > "$SAIDA/resumo-h2.md"
 
-if awk "BEGIN{exit !($unicos*100 >= 99*$N)}" && [ "$dup" = 0 ]; then
+if awk -v u="$unicos" -v n="$N" 'BEGIN{exit !(u*100 >= 99*n)}' && [ "$dup" = 0 ]; then
   echo ">> OK: H2 validada, $taxa% das confirmacoes entregues e nenhum e-mail duplicado"
 else
   echo ">> FALHA: entrega $taxa%, duplicados $dup"; exit 1

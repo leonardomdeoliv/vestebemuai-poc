@@ -35,17 +35,17 @@ rodar() {
   local cenario=$1 csv="$SAIDA/linha-de-base-$1.csv"
   echo "pedido,http_status,tempo_ms" > "$csv"
   local antes; antes=$(curl -s "$API/pedidos/total")
-  local inicio; inicio=$(date +%s%3N)
+  local inicio; inicio=$(python3 -c 'import time; print(int(time.time()*1000))')
   for i in $(seq 1 "$N"); do
     local r; r=$(curl -s -o /dev/null -w '%{http_code} %{time_total}' -X POST "$API/pedidos" \
       -H 'Content-Type: application/json' -d "$(pedido_json "$i")")
     local codigo=${r% *} tempo=${r#* }
-    echo "$i,$codigo,$(awk "BEGIN{printf \"%.0f\", $tempo*1000}")" >> "$csv"
+    echo "$i,$codigo,$(awk -v t="$tempo" 'BEGIN{printf "%.0f", t*1000}')" >> "$csv"
   done
-  local duracao=$(( $(date +%s%3N) - inicio ))
+  local duracao=$(( $(python3 -c 'import time; print(int(time.time()*1000))') - inicio ))
   local depois; depois=$(curl -s "$API/pedidos/total")
-  local ok; ok=$(awk -F, 'NR>1 && $2==201' "$csv" | wc -l)
-  local erro; erro=$(awk -F, 'NR>1 && $2!=201' "$csv" | wc -l)
+  local ok; ok=$(awk -F, 'NR>1 && $2==201' "$csv" | awk 'END{print NR}')
+  local erro; erro=$(awk -F, 'NR>1 && $2!=201' "$csv" | awk 'END{print NR}')
   local media; media=$(awk -F, 'NR>1{s+=$3;n++} END{printf "%.0f", s/n}' "$csv")
   echo "| $cenario | $N | $ok | $erro | $(( depois - antes )) | $media | $duracao |" >> "$SAIDA/resumo.tmp"
   echo "[$cenario] enviados=$N concluidos(201)=$ok falhas=$erro gravados_no_banco=$(( depois - antes )) tempo_medio=${media}ms"
