@@ -25,13 +25,13 @@ rodar() { # rodar <modo>
   for i in $(seq 1 "$N"); do
     local r; r=$(curl -s -o /dev/null -w '%{http_code} %{time_total}' -X POST "$API/pedidos" \
       -H 'Content-Type: application/json' -d "$(pedido_json "$i" "$PREFIXO-$modo")")
-    echo "$i,${r% *},$(awk "BEGIN{printf \"%.0f\", ${r#* }*1000}")" >> "$csv"
+    echo "$i,${r% *},$(awk -v t="${r#* }" 'BEGIN{printf "%.0f", t*1000}')" >> "$csv"
   done
   local duracao=$(( $(agora_ms) - inicio ))
   local depois; depois=$(curl -s "$API/pedidos/total")
   local ok erro media
-  ok=$(awk -F, 'NR>1 && $2==201' "$csv" | wc -l)
-  erro=$(awk -F, 'NR>1 && $2!=201' "$csv" | wc -l)
+  ok=$(awk -F, 'NR>1 && $2==201' "$csv" | awk 'END{print NR}')
+  erro=$(awk -F, 'NR>1 && $2!=201' "$csv" | awk 'END{print NR}')
   media=$(awk -F, 'NR>1{s+=$3;n++} END{printf "%.0f", s/n}' "$csv")
   local codigos; codigos=$(awk -F, 'NR>1{print $2}' "$csv" | sort | uniq -c | awk '{printf "%s HTTP %s; ", $1, $2}')
   printf '| %s | %d | %d | %d | %d | %s | %s |\n' "$modo" "$N" "$ok" "$erro" $(( depois - antes )) "$media" "$duracao" >> "$SAIDA/resumo-h1.tmp"
@@ -72,6 +72,6 @@ dlq=$(dlq_atual)
 } > "$SAIDA/resumo-h1.md"
 rm -f "$SAIDA/resumo-h1.tmp"
 echo ">> Eventos esperando o e-mail voltar: fila=$prontas em_reenvio=$proc dlq=$dlq"
-OK_FILA=$(awk -F, 'NR>1 && $2==201' "$SAIDA/teste-falha-fila.csv" | wc -l)
+OK_FILA=$(awk -F, 'NR>1 && $2==201' "$SAIDA/teste-falha-fila.csv" | awk 'END{print NR}')
 if [ "$OK_FILA" = "$N" ]; then echo ">> OK: H1 validada, $OK_FILA de $N pedidos concluidos com o e-mail fora do ar"
 else echo ">> FALHA: so $OK_FILA de $N pedidos concluidos no modo fila"; exit 1; fi

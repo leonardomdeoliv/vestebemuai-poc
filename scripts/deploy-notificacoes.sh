@@ -52,12 +52,12 @@ done
 t2=$(agora_ms)
 sleep 3; touch /tmp/fim-deploy; wait $CARGA; rm -f /tmp/fim-deploy
 
-BUILD=$(awk "BEGIN{printf \"%.1f\", ($t1-$t0)/1000}")
-TROCA=$(awk "BEGIN{printf \"%.1f\", ($t2-$t1)/1000}")
-TOTAL=$(awk "BEGIN{printf \"%.1f\", ($t2-$t0)/1000}")
+BUILD=$(awk -v a="$t1" -v b="$t0" 'BEGIN{printf "%.1f", (a-b)/1000}')
+TROCA=$(awk -v a="$t2" -v b="$t1" 'BEGIN{printf "%.1f", (a-b)/1000}')
+TOTAL=$(awk -v a="$t2" -v b="$t0" 'BEGIN{printf "%.1f", (a-b)/1000}')
 echo "   build da imagem: ${BUILD} s | troca do conteiner ate o health UP: ${TROCA} s | total: ${TOTAL} s"
 
-ENVIADOS=$(awk 'NR>1' "$CSV" | wc -l); OK=$(awk -F, 'NR>1 && $2==201' "$CSV" | wc -l)
+ENVIADOS=$(awk 'NR>1' "$CSV" | awk 'END{print NR}'); OK=$(awk -F, 'NR>1 && $2==201' "$CSV" | awk 'END{print NR}')
 INICIO_DEPOIS=$(docker inspect -f '{{.State.StartedAt}}' "$(docker compose ps -q monolito)")
 echo ">> 4. Monolitico durante o deploy: $OK de $ENVIADOS pedidos com HTTP 201"
 [ "$INICIO_MONOLITO" = "$INICIO_DEPOIS" ] && echo "   monolitico nao reiniciou (no ar desde $INICIO_MONOLITO)" || echo "   ATENCAO: monolitico reiniciou"

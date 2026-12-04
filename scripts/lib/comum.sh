@@ -10,7 +10,8 @@ DLQ=notificacoes.dlq
 PRODUTOS=("Camiseta basica|M|Azul|59.90" "Calca jeans slim|42|Indigo|159.90" "Vestido midi floral|P|Verde|189.90"
           "Moletom canguru|G|Cinza|149.90" "Bone aba curva|U|Preto|39.90" "Tenis casual|40|Branco|229.90")
 
-agora_ms() { date +%s%3N; }
+# Milissegundos desde 1970. Usa python3 porque o date do macOS nao aceita %3N.
+agora_ms() { python3 -c 'import time; print(int(time.time()*1000))'; }
 
 # pedido_json <numero> <prefixo do e-mail>
 pedido_json() {
